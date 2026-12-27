@@ -280,6 +280,7 @@ import com.wasimaster.wmkeyboard.core.theme.TOUCH_BLOOM_WOBBLE_RANGE
 import com.wasimaster.wmkeyboard.core.theme.TouchBloomSpec
 import com.wasimaster.wmkeyboard.core.theme.KeyLightingTarget
 import com.wasimaster.wmkeyboard.core.theme.KeyLightingColorMode
+import com.wasimaster.wmkeyboard.core.theme.LightingPalette
 import com.wasimaster.wmkeyboard.core.theme.KeyPressMotion
 import com.wasimaster.wmkeyboard.core.theme.keyLightingColorModeOrNull
 import com.wasimaster.wmkeyboard.core.theme.keyPressMotionOrNull
@@ -6703,7 +6704,8 @@ private fun ThemeEditorContent(
                 ) { v -> updateBoardEffect { it.copy(scale = (v * 10).roundToInt() / 10f) } }
             }
             // A splash already answers every press; there is nothing for typing to speed up.
-            if (boardEffectKindOrNull(boardEffect.kind)?.onPress != true) item {
+            val effectKind = boardEffectKindOrNull(boardEffect.kind)
+            if (effectKind?.onPress != true) item {
                 SliderRow(
                     R.string.theme_board_effect_reactive_title,
                     value = boardEffect.reactive,
@@ -6711,6 +6713,42 @@ private fun ThemeEditorContent(
                     display = { "%d%%".format((it * 100).roundToInt()) },
                     info = stringResource(R.string.theme_board_effect_reactive_body),
                 ) { v -> updateBoardEffect { it.copy(reactive = (v * 20).roundToInt() / 20f) } }
+            }
+            if (effectKind != null && effectKind.onPress) {
+                val pressedKind = effectKind
+                item {
+                    // Rainbow (empty colours) or the shared four-colour sets (#1930);
+                    // editing any slot below turns a set into the user's own colours.
+                    val palette = LightingPalette.matching(boardEffect.colors)
+                    val selected = when {
+                        boardEffect.colors.isEmpty() -> BOARD_EFFECT_PALETTE_RAINBOW
+                        palette != null -> LIGHTING_PALETTE_PREFIX + palette.name
+                        else -> LIGHTING_OWN_COLOURS
+                    }
+                    val keys = listOf(BOARD_EFFECT_PALETTE_RAINBOW) +
+                        LightingPalette.entries.map { LIGHTING_PALETTE_PREFIX + it.name } +
+                        listOfNotNull(LIGHTING_OWN_COLOURS.takeIf { selected == LIGHTING_OWN_COLOURS })
+                    ChoiceSetting(
+                        title = R.string.theme_board_effect_palette_title,
+                        info = stringResource(R.string.theme_board_effect_palette_body),
+                        options = keys.map { key -> key to stringResource(boardEffectPaletteKeyLabel(key)) },
+                        selected = selected,
+                        detail = { key ->
+                            ChoiceDetail(
+                                leading = {
+                                    BoardEffectPickerTile(
+                                        pressedKind,
+                                        boardEffectForPaletteKey(boardEffect, key),
+                                        swatchColors,
+                                        swatchesMove,
+                                    )
+                                },
+                            )
+                        },
+                    ) { key ->
+                        if (key != LIGHTING_OWN_COLOURS) updateBoardEffect { boardEffectForPaletteKey(it, key) }
+                    }
+                }
             }
             // Two colours always; a third and a fourth once the one before is set.
             for (slot in 0 until MAX_BOARD_EFFECT_COLORS) {
@@ -10115,6 +10153,8 @@ private fun boardEffectLabel(value: BoardEffectKind): Int = when (value) {
     BoardEffectKind.SWOOSH -> R.string.theme_board_effect_kind_swoosh_label
     BoardEffectKind.SPECKS -> R.string.theme_board_effect_kind_specks_label
     BoardEffectKind.MELD -> R.string.theme_board_effect_kind_meld_label
+    BoardEffectKind.WATERCOLOR -> R.string.theme_board_effect_kind_watercolor_label
+    BoardEffectKind.WATERCOLOR_WAVE -> R.string.theme_board_effect_kind_watercolor_wave_label
 }
 @StringRes
 internal fun lightingPatternLabel(value: KeyLightingPattern): Int = when (value) {
@@ -10145,6 +10185,43 @@ private fun lightingColorModeLabel(value: KeyLightingColorMode): Int = when (val
     KeyLightingColorMode.FIXED -> R.string.theme_lighting_color_mode_fixed_label
     KeyLightingColorMode.RANDOM -> R.string.theme_lighting_color_mode_random_label
     KeyLightingColorMode.PASTEL -> R.string.theme_lighting_color_mode_pastel_label
+}
+
+private const val LIGHTING_PALETTE_PREFIX = "palette:"
+private const val LIGHTING_OWN_COLOURS = "own"
+private const val BOARD_EFFECT_PALETTE_RAINBOW = "rainbow"
+
+@StringRes
+private fun boardEffectPaletteKeyLabel(key: String): Int {
+    if (key == BOARD_EFFECT_PALETTE_RAINBOW) return R.string.theme_board_effect_palette_rainbow_label
+    if (key == LIGHTING_OWN_COLOURS) return R.string.theme_lighting_color_mode_own_label
+    val palette = key.removePrefix(LIGHTING_PALETTE_PREFIX).takeIf { key.startsWith(LIGHTING_PALETTE_PREFIX) }
+        ?.let { name -> LightingPalette.entries.firstOrNull { it.name == name } }
+    if (palette != null) return lightingPaletteLabel(palette)
+    return R.string.theme_board_effect_palette_rainbow_label
+}
+
+private fun boardEffectForPaletteKey(spec: BoardEffectSpec, key: String): BoardEffectSpec {
+    if (key == LIGHTING_OWN_COLOURS) return spec
+    if (key == BOARD_EFFECT_PALETTE_RAINBOW) return spec.copy(colors = emptyList())
+    if (key.startsWith(LIGHTING_PALETTE_PREFIX)) {
+        val name = key.removePrefix(LIGHTING_PALETTE_PREFIX)
+        val palette = LightingPalette.entries.firstOrNull { it.name == name } ?: return spec
+        return spec.copy(colors = palette.colors)
+    }
+    return spec
+}
+
+@StringRes
+private fun lightingPaletteLabel(value: LightingPalette): Int = when (value) {
+    LightingPalette.SKY -> R.string.theme_lighting_palette_sky_label
+    LightingPalette.CANDY -> R.string.theme_lighting_palette_candy_label
+    LightingPalette.OCEAN -> R.string.theme_lighting_palette_ocean_label
+    LightingPalette.PEACH -> R.string.theme_lighting_palette_peach_label
+    LightingPalette.SPRING -> R.string.theme_lighting_palette_spring_label
+    LightingPalette.FESTIVAL -> R.string.theme_lighting_palette_festival_label
+    LightingPalette.DUSK -> R.string.theme_lighting_palette_dusk_label
+    LightingPalette.LAGOON -> R.string.theme_lighting_palette_lagoon_label
 }
 @StringRes
 /** The trail colour choices that are not a [TrailPalette]: one colour, and the user's own run. */

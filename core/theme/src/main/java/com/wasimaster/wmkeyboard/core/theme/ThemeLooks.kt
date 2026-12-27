@@ -301,7 +301,7 @@ fun resolveMaterial(spec: KeyMaterialSpec): ResolvedMaterial {
  * no clock between presses and, having no still picture, draw nothing at all
  * under reduce motion or power saving.
  */
-enum class BoardEffectKind(val onPress: Boolean = false) {
+enum class BoardEffectKind(val onPress: Boolean = false, val behindKeys: Boolean = false) {
     SNOW,
     RAIN,
     CODE_RAIN,
@@ -366,6 +366,19 @@ enum class BoardEffectKind(val onPress: Boolean = false) {
      * with a shader; older phones a plainer bridge.
      */
     MELD(onPress = true),
+
+    /**
+     * Soft overlapping clouds of translucent colour that bloom out behind the
+     * keys from each press, mixing colours from the palette while keeping key
+     * labels and borders crisp.
+     */
+    WATERCOLOR(onPress = true, behindKeys = true),
+
+    /**
+     * An expanding soft-edged ring of watercolour with a trailing wash that
+     * spreads behind the keys from each press.
+     */
+    WATERCOLOR_WAVE(onPress = true, behindKeys = true),
 }
 
 /**
@@ -489,6 +502,24 @@ enum class KeyLightingColorMode {
     RANDOM,
     /** Soft pale colours, a different one each time. */
     PASTEL,
+}
+
+/** Ready sets of four colours for press effects (matching upstream #1930). */
+enum class LightingPalette(val colors: List<Long>) {
+    SKY(listOf(0xFF6EC1E4, 0xFF7FD6D0, 0xFF9AD9B0, 0xFFCFE6A8)),
+    CANDY(listOf(0xFF8FD6DA, 0xFFE9A6C9, 0xFF8ED3B5, 0xFFFFC94D)),
+    OCEAN(listOf(0xFF3F51D9, 0xFF4A8FE8, 0xFF16C7C4, 0xFF4FE0B0)),
+    PEACH(listOf(0xFF74B9E6, 0xFFF6CC9A, 0xFFF5B49A, 0xFFF6957F)),
+    SPRING(listOf(0xFF9BDDAE, 0xFFC9E7A8, 0xFFEADFA6, 0xFFF0B8BE)),
+    FESTIVAL(listOf(0xFF2A9D9F, 0xFFF4D35E, 0xFFF26B3A, 0xFFB0226E)),
+    DUSK(listOf(0xFF7B2AB3, 0xFFC45BDA, 0xFFFFB85C, 0xFFFFE0A8)),
+    LAGOON(listOf(0xFF2F9E8F, 0xFF26B39C, 0xFF56B6D6, 0xFFBDEBFF)),
+    ;
+
+    companion object {
+        /** The palette [colors] are, if they are one exactly. */
+        fun matching(colors: List<Long>): LightingPalette? = entries.firstOrNull { it.colors == colors }
+    }
 }
 
 @Serializable
