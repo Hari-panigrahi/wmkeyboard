@@ -501,6 +501,8 @@ android {
             // `initWith` copies it from release, which is already false --
             // stated here because it is the reason this build type exists.
             isDebuggable = false
+            applicationIdSuffix = ".custom"
+            signingConfig = signingConfigs.getByName("debug")
             // Library modules declare only `debug` and `release`, so their
             // `release` variant is what a `fast` app links against.
             matchingFallbacks += "release"
