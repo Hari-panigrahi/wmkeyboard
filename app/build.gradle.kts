@@ -429,6 +429,7 @@ android {
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".custom"
             ndk {
                 if (!splitApks) abiFilters += setOf("arm64-v8a")
             }

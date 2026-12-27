@@ -1,0 +1,53 @@
+name: Personal APK
+
+on:
+  push:
+    branches: [personal/custom-apk]
+  workflow_dispatch:
+    inputs:
+      language:
+        description: "Build flavour: intl (all languages) or en (English only, smaller)"
+        required: true
+        default: "intl"
+        type: choice
+        options:
+          - intl
+          - en
+
+concurrency:
+  group: personal-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WMKB_ENABLE_PLAY_STORE: "false"
+  WMKB_ENABLE_GMS: "false"
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx7g -Dorg.gradle.daemon=false
+
+jobs:
+  build-apk:
+    name: Build personal ${{ inputs.language || 'intl' }} debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Assemble debug APK
+        run: |
+          language='${{ inputs.language || 'intl' }}'
+          ./gradlew "assemble${language^}Debug" --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: wm-keyboard-custom-${{ inputs.language || 'intl' }}-debug
+          path: app/build/outputs/apk/${{ inputs.language || 'intl' }}/debug/*.apk
+          retention-days: 30
