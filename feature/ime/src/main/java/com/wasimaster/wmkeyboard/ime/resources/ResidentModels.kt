@@ -26,6 +26,7 @@ import com.wasimaster.wmkeyboard.core.voice.speech.KokoroSpeech
 import com.wasimaster.wmkeyboard.core.voice.speech.KokoroVoices
 import com.wasimaster.wmkeyboard.core.voice.speech.MmsSpeech
 import com.wasimaster.wmkeyboard.core.voice.vad.SmartTurn
+import com.wasimaster.wmkeyboard.core.voice.tinyasr.TinyAsrEngine
 import com.wasimaster.wmkeyboard.core.voice.vosk.VoskEngine
 import com.wasimaster.wmkeyboard.core.voice.vosk.VoskNative
 import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCpp
@@ -135,6 +136,11 @@ object ResidentModels {
             "vosk", ModelKind.VOICE_TYPING,
             { VoskEngine.loadedModel()?.let { model("vosk", ModelKind.VOICE_TYPING, it) } },
             { withContext(VoskNative.dispatcher) { VoskEngine.release() } },
+        ),
+        Part(
+            "tinyasr", ModelKind.VOICE_TYPING,
+            { TinyAsrEngine.loadedModel()?.let { model("tinyasr", ModelKind.VOICE_TYPING, it) } },
+            { withContext(TinyAsrEngine.dispatcher) { TinyAsrEngine.release() } },
         ),
         Part(
             "executorch", ModelKind.VOICE_TYPING,

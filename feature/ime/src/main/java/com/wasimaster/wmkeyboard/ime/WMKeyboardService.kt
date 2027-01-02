@@ -892,6 +892,7 @@ import com.wasimaster.wmkeyboard.core.voice.sherpa.SherpaEngine
 import com.wasimaster.wmkeyboard.core.voice.sherpa.SherpaNative
 import com.wasimaster.wmkeyboard.core.voice.vad.SmartTurn
 import com.wasimaster.wmkeyboard.core.voice.vad.VoiceVad
+import com.wasimaster.wmkeyboard.core.voice.tinyasr.TinyAsrEngine
 import com.wasimaster.wmkeyboard.core.voice.vosk.VoskEngine
 import com.wasimaster.wmkeyboard.core.voice.vosk.VoskNative
 import com.wasimaster.wmkeyboard.core.voice.whistle.WhistleEngine
@@ -14755,6 +14756,9 @@ open class WMKeyboardService : InputMethodService() {
         if (asr4allJob?.isActive != true && VoskEngine.isOpen) {
             serviceScope.launch(VoskNative.dispatcher) { if (asr4allJob?.isActive != true) VoskEngine.release() }
         }
+        if (asr4allJob?.isActive != true && TinyAsrEngine.isOpen) {
+            serviceScope.launch(TinyAsrEngine.dispatcher) { if (asr4allJob?.isActive != true) TinyAsrEngine.release() }
+        }
         // Strong noise reduction's idle model; a clip recording now keeps its own.
         StrongDenoise.release()
         // Smart Turn's model; the next pause opens it again.
@@ -14772,13 +14776,14 @@ open class WMKeyboardService : InputMethodService() {
         if (OmnilingualEngine.isOpen) add("Omnilingual")
         if (Qwen3AsrEngine.isOpen) add("Qwen3-ASR")
         if (VoskEngine.isOpen) add("Vosk")
+        if (TinyAsrEngine.isOpen) add("TinyASR")
     }.joinToString().ifEmpty { "nothing" }
 
     /** Whether a transcriber [releaseVoiceModels] frees is loaded. Only reads flags the engines keep. */
     private fun voiceModelLoaded(): Boolean =
         WhisperEngine.loadedModel() != null || WhisperCpp.loadedModel() != null || EtNative.isOpen ||
             com.wasimaster.wmkeyboard.core.voice.sherpa.QnnSpeech.isOpen || SherpaEngine.isOpen ||
-            OmnilingualEngine.isOpen || Qwen3AsrEngine.isOpen || VoskEngine.isOpen
+            OmnilingualEngine.isOpen || Qwen3AsrEngine.isOpen || VoskEngine.isOpen || TinyAsrEngine.isOpen
 
     /** Pending [schedulePanelTrim]'s trim. */
     private var panelTrimJob: Job? = null
@@ -46795,13 +46800,14 @@ open class WMKeyboardService : InputMethodService() {
             return
         }
         val vosk = (onDevice as? OnDeviceVoice.Et)?.model?.engine == EtEngine.VOSK
+        val tinyasr = (onDevice as? OnDeviceVoice.Et)?.model?.engine == EtEngine.TINYASR
         if (vosk && !VoskNative.moduleReady) {
             // Vosk's library and its bridge are their own part (#1165):
             // :feature:vosk on Play, the vosk gate elsewhere.
             fail(VoiceStatus.ERROR, voiceModuleNotHere(FeatureModules.vosk, VoskNative::requestModule))
             return
         }
-        if (onDevice is OnDeviceVoice.Et && !sherpa && !vosk && !FeatureModules.executorch.installed) {
+        if (onDevice is OnDeviceVoice.Et && !sherpa && !vosk && !tinyasr && !FeatureModules.executorch.installed) {
             // ExecuTorch is its own part (:feature:executorch), shared with
             // the FUTO Swipe glide engine.
             fail(VoiceStatus.ERROR, voiceModuleNotHere(FeatureModules.executorch))
@@ -47268,6 +47274,11 @@ open class WMKeyboardService : InputMethodService() {
                 VoskEngine.newStream(filesDir, model),
                 VoiceVad.phraseEnd(filesDir, vad, null, pauseMs),
             )
+            // TinyASR uses Silero internally too; wrap with the user's pause detector.
+            EtEngine.TINYASR -> VoiceVad.endpointed(
+                TinyAsrEngine.newStream(filesDir, model, voiceLanguageIds()),
+                VoiceVad.phraseEnd(filesDir, vad, null, pauseMs),
+            )
             // Passes over the clip as it grows (#1168); no ear of its own either.
             EtEngine.PARAKEET -> VoiceVad.endpointed(
                 ParakeetEngine.newStream(filesDir, model),
@@ -47303,7 +47314,7 @@ open class WMKeyboardService : InputMethodService() {
     /** [pcm] through a [model] that downloads file by file, in one go. On [liveDispatcher] only. */
     private fun transcribeWithEt(model: EtModel, pcm: FloatArray, words: List<String>): String = when (model.engine) {
         // The streaming loop run to its end.
-        EtEngine.ASR4ALL, EtEngine.SHERPA, EtEngine.OMNILINGUAL, EtEngine.QWEN3, EtEngine.VOSK -> newLiveStream(model, words).run {
+        EtEngine.ASR4ALL, EtEngine.SHERPA, EtEngine.OMNILINGUAL, EtEngine.QWEN3, EtEngine.VOSK, EtEngine.TINYASR -> newLiveStream(model, words).run {
             feed(pcm)
             finish()
         }

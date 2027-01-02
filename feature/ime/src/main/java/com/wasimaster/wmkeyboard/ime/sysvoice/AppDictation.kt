@@ -48,6 +48,7 @@ import com.wasimaster.wmkeyboard.core.voice.sherpa.OmnilingualEngine
 import com.wasimaster.wmkeyboard.core.voice.sherpa.Qwen3AsrEngine
 import com.wasimaster.wmkeyboard.core.voice.sherpa.SherpaEngine
 import com.wasimaster.wmkeyboard.core.voice.sherpa.SherpaNative
+import com.wasimaster.wmkeyboard.core.voice.tinyasr.TinyAsrEngine
 import com.wasimaster.wmkeyboard.core.voice.vosk.VoskEngine
 import com.wasimaster.wmkeyboard.core.voice.vosk.VoskNative
 import com.wasimaster.wmkeyboard.core.voice.vad.VoiceVad
@@ -335,6 +336,7 @@ class AppDictation(
         is Local.Et -> when {
             voice.model.engine.onnx -> SherpaNative.moduleReady
             voice.model.engine == EtEngine.VOSK -> VoskNative.moduleReady
+            voice.model.engine == EtEngine.TINYASR -> true
             else -> FeatureModules.executorch.installed
         }
     }
@@ -505,6 +507,10 @@ class AppDictation(
                 VoskEngine.newStream(filesDir, model),
                 VoiceVad.phraseEnd(filesDir, vad, null, pauseMs),
             )
+            EtEngine.TINYASR -> VoiceVad.endpointed(
+                TinyAsrEngine.newStream(filesDir, model, languageIds),
+                VoiceVad.phraseEnd(filesDir, vad, null, pauseMs),
+            )
             EtEngine.PARAKEET -> VoiceVad.endpointed(
                 ParakeetEngine.newStream(filesDir, model),
                 VoiceVad.phraseEnd(filesDir, vad, null, pauseMs),
@@ -613,7 +619,7 @@ class AppDictation(
 
     /** [pcm] through a file-by-file [model] in one go. On [liveDispatcher] only. */
     private fun transcribeWithEt(model: EtModel, pcm: FloatArray): String = when (model.engine) {
-        EtEngine.ASR4ALL, EtEngine.SHERPA, EtEngine.OMNILINGUAL, EtEngine.QWEN3, EtEngine.VOSK -> newLiveStream(model, liveWords(model)).let { stream ->
+        EtEngine.ASR4ALL, EtEngine.SHERPA, EtEngine.OMNILINGUAL, EtEngine.QWEN3, EtEngine.VOSK, EtEngine.TINYASR -> newLiveStream(model, liveWords(model)).let { stream ->
             try {
                 stream.feed(pcm)
                 stream.finish()

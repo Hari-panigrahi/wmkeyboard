@@ -63,6 +63,12 @@ dependencyResolutionManagement {
                     }
                 }
             }
+            maven {
+                url = uri("https://raw.githubusercontent.com/cayde-6/TinyASRAndroid/maven")
+                content {
+                    includeGroup("io.github.cayde-6")
+                }
+            }
         }
         google()
         mavenCentral()

@@ -85,6 +85,7 @@ internal fun EtModelManager(engine: EtEngine, settings: LiveSettings) {
     when {
         engine.onnx -> OnnxModuleBanner(settings)
         engine == EtEngine.VOSK -> SpeechModuleBanner(settings, FeatureModules.vosk, "vosk")
+        engine == EtEngine.TINYASR -> Unit
         else -> SpeechModuleBanner(settings, FeatureModules.executorch, "executorch")
     }
 
@@ -98,6 +99,7 @@ internal fun EtModelManager(engine: EtEngine, settings: LiveSettings) {
                 EtEngine.OMNILINGUAL -> R.string.voice_omnilingual_group
                 EtEngine.QWEN3 -> R.string.voice_qwen3_group
                 EtEngine.VOSK -> R.string.voice_vosk_group
+                EtEngine.TINYASR -> R.string.voice_tinyasr_group
             },
         ),
         info = stringResource(
@@ -109,6 +111,7 @@ internal fun EtModelManager(engine: EtEngine, settings: LiveSettings) {
                 EtEngine.OMNILINGUAL -> R.string.voice_omnilingual_model_info
                 EtEngine.QWEN3 -> R.string.voice_qwen3_model_info
                 EtEngine.VOSK -> R.string.voice_vosk_model_info
+                EtEngine.TINYASR -> R.string.voice_tinyasr_model_info
             },
         ),
     ) {

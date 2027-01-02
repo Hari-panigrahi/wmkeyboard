@@ -352,6 +352,7 @@ internal fun ProviderOwnSettings(
         ProviderTypes.WHISTLE.id -> if (WhistleEngine.shipped) WhistleModelManager(settings)
         ProviderTypes.ASR4ALL.id, ProviderTypes.PARAKEET.id, ProviderTypes.MOONSHINE.id,
         ProviderTypes.SHERPA.id, ProviderTypes.OMNILINGUAL.id, ProviderTypes.QWEN3.id, ProviderTypes.VOSK.id,
+        ProviderTypes.TINYASR.id,
         -> EtEngine.byId(type.id)?.takeIf { it.runtimeShipped }?.let {
             EtModelManager(it, settings)
             // Models of the user's own, from files or Hugging Face (#1005, #1437).

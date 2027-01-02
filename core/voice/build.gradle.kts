@@ -115,6 +115,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons)
+    implementation("io.github.cayde-6:tinyasr:0.3.0")
     testImplementation(libs.junit)
     if (!playStoreChannel && googleSdks) {
         implementation(libs.litert) {

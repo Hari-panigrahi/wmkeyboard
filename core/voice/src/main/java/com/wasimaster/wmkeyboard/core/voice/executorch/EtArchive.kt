@@ -4,6 +4,7 @@ import com.wasimaster.wmkeyboard.core.util.Bzip2InputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.util.zip.GZIPInputStream
 import java.util.zip.ZipInputStream
 
 /**
@@ -33,6 +34,23 @@ object EtArchive {
      * Throws [IOException] for an archive that cannot be laid out safely.
      */
     fun unpack(zip: File, dir: File, archive: EtFile) {
+        if (zip.name.endsWith(".gz")) {
+            val outName = zip.name.removeSuffix(".gz")
+            val target = File(dir, outName)
+            val tmp = File(dir, "$outName.tmp")
+            try {
+                GZIPInputStream(zip.inputStream().buffered(1 shl 16)).use { input ->
+                    tmp.outputStream().buffered(1 shl 16).use { input.copyTo(it) }
+                }
+                target.delete()
+                if (!tmp.renameTo(target)) throw IOException("could not move $outName into place")
+                mark(dir, archive).writeText(archive.sha256)
+                zip.delete()
+            } finally {
+                tmp.delete()
+            }
+            return
+        }
         val scratch = File(dir, SCRATCH)
         scratch.deleteRecursively()
         check(scratch.mkdirs()) { "could not make $scratch" }
