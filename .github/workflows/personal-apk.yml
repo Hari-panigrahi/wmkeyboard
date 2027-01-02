@@ -6,13 +6,18 @@ on:
   workflow_dispatch:
     inputs:
       language:
-        description: "Build flavour: intl (all languages) or en (English only, smaller)"
+        description: "Build flavour: en (English + downloadable language packs, much smaller) or intl (all languages bundled)"
         required: true
-        default: "intl"
+        default: "en"
         type: choice
         options:
-          - intl
           - en
+          - intl
+      shrink:
+        description: "Enable R8 code & resource shrinking (smaller APK, ~10-15 min longer build)"
+        required: true
+        default: true
+        type: boolean
 
 concurrency:
   group: personal-apk-${{ github.ref }}
@@ -21,11 +26,12 @@ concurrency:
 env:
   WMKB_ENABLE_PLAY_STORE: "false"
   WMKB_ENABLE_GMS: "false"
+  WMKB_SHRINK_FAST: "true"
   GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx7g -Dorg.gradle.daemon=false
 
 jobs:
   build-apk:
-    name: Build personal ${{ inputs.language || 'intl' }} fast APK
+    name: Build personal ${{ inputs.language || 'en' }} fast APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -41,13 +47,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Assemble fast APK
+        env:
+          WMKB_SHRINK_FAST: ${{ github.event_name == 'workflow_dispatch' && inputs.shrink == false && 'false' || 'true' }}
         run: |
-          language='${{ inputs.language || 'intl' }}'
+          language='${{ inputs.language || 'en' }}'
           ./gradlew "assemble${language^}Fast" --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: wm-keyboard-custom-${{ inputs.language || 'intl' }}-fast
-          path: app/build/outputs/apk/${{ inputs.language || 'intl' }}/fast/*.apk
+          name: wm-keyboard-custom-${{ inputs.language || 'en' }}-fast
+          path: app/build/outputs/apk/${{ inputs.language || 'en' }}/fast/*.apk
           retention-days: 30

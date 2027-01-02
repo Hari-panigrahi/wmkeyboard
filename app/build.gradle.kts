@@ -493,10 +493,11 @@ android {
             // everything else. Setting only `isMinifyEnabled = false` leaves
             // `minify<Variant>WithR8` doing the full shrink-and-optimize pass
             // this build type exists to skip.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            val shrinkFast = flag("wmkb.shrinkFast", "WMKB_SHRINK_FAST")
+            isMinifyEnabled = shrinkFast
+            isShrinkResources = shrinkFast
             optimization {
-                enable = false
+                enable = shrinkFast
             }
             // `initWith` copies it from release, which is already false --
             // stated here because it is the reason this build type exists.
